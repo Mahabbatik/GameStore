@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GameStore — магазин игр</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0e1017; --panel: #171a23; --panel-2: #1f2330;
+      --text: #e8eaf0; --muted: #8b91a3;
+      --accent: #6c5ce7; --accent-2: #00d68f; --danger: #ff5c7a;
+      --radius: 12px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+             background: var(--accent); color: #fff; transition: filter .15s, background .15s; }
+    button:hover:not(:disabled) { filter: brightness(1.15); }
+    button:disabled { opacity: .55; cursor: default; }
+    button.ghost { background: transparent; border: 1px solid #333a4d; color: var(--text); }
+    button.link { background: none; color: var(--accent-2); padding: 6px; }
+    button.active { background: var(--accent); }
+    .topbar button { background: transparent; color: var(--text); }
+    .topbar button.active { background: var(--panel-2); color: #fff; }
+    input, select { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid #2a3040;
+                    background: var(--panel-2); color: var(--text); font-size: 14px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); }
+    .topbar { display: flex; align-items: center; gap: 20px; padding: 14px 28px; background: var(--panel);
+              position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #232839; }
+    .logo { font-size: 20px; font-weight: 800; margin-right: auto; }
+    .topbar nav { display: flex; gap: 6px; }
+    .badge { background: var(--accent-2); color: #06281c; border-radius: 999px; padding: 1px 8px; font-size: 12px; margin-left: 4px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+    .toolbar { display: flex; gap: 12px; margin-bottom: 22px; }
+    .toolbar select { max-width: 220px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+    .card { background: var(--panel); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+            border: 1px solid #222738; transition: transform .15s, border-color .15s; }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .cover { height: 120px; display: flex; align-items: center; justify-content: center; font-size: 52px;
+             background: linear-gradient(135deg, #232a44, #3a2a5e); }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-weight: 700; }
+    .genre { font-size: 12px; color: var(--accent-2); background: rgba(0,214,143,.1); padding: 2px 8px;
+             border-radius: 999px; align-self: flex-start; }
+    .desc { font-size: 13px; color: var(--muted); flex: 1; }
+    .card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .price { font-weight: 800; color: var(--accent-2); white-space: nowrap; }
+    .panel { background: var(--panel); border: 1px solid #222738; border-radius: var(--radius); padding: 22px; }
+    .row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #232839; }
+    .row:last-of-type { border-bottom: none; }
+    .row-img { font-size: 30px; }
+    .row-main { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .total { display: flex; justify-content: space-between; font-size: 18px; padding: 16px 0; }
+    .wide { width: 100%; padding: 13px; font-size: 15px; }
+    .primary { background: linear-gradient(135deg, var(--accent), #8e7bff); }
+    .profile { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+    .profile h2 { margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .order { border-top: 1px solid #232839; padding: 12px 0; }
+    .order-head { display: flex; gap: 14px; align-items: baseline; }
+    .order-head .muted { flex: 1; margin: 0; }
+    .order ul { margin: 8px 0 0 18px; color: var(--muted); font-size: 14px; }
+    .empty { color: var(--muted); text-align: center; padding: 60px 0; grid-column: 1 / -1; }
+    .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid #222738;
+                 border-radius: var(--radius); padding: 32px; display: flex; flex-direction: column; gap: 14px; }
+    .auth-card h1 { text-align: center; }
+    .auth-card .muted { text-align: center; margin-bottom: 8px; }
+    .error { background: rgba(255,92,122,.12); color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--accent-2);
+             color: #06281c; font-weight: 700; padding: 12px 22px; border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+    @media (max-width: 760px) { .profile { grid-template-columns: 1fr; } .topbar { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const money = (n) => Number(n).toLocaleString('ru-RU') + ' ₽';
+
+    // Клиент API: подставляет JWT из localStorage в заголовок Authorization
+    async function api(path, { method = 'GET', body } = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem('token');
+      if (token) headers.Authorization = 'Bearer ' + token;
+      let res;
+      try {
+        res = await fetch('/api' + path, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+      } catch {
+        throw new Error('Сервер недоступен: откройте сайт через http://localhost:3000 (npm start)');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Ошибка запроса');
+      return data;
+    }
+
+    function Auth({ onAuth }) {
+      const [mode, setMode] = useState('login');
+      const [form, setForm] = useState({ name: '', email: '', password: '' });
+      const [error, setError] = useState('');
+      const [loading, setLoading] = useState(false);
+
+      const submit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+        try {
+          const data = await api(mode === 'login' ? '/login' : '/register', { method: 'POST', body: form });
+          onAuth(data.token);
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      return (
+        <div className="auth-page">
+          <form className="auth-card" onSubmit={submit}>
+            <h1>🎮 GameStore</h1>
+            <p className="muted">{mode === 'login' ? 'Вход в аккаунт' : 'Создание аккаунта'}</p>
+            {mode === 'register' && (
+              <input placeholder="Имя" value={form.name}
+                     onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            )}
+            <input placeholder="Email" type="email" value={form.email}
+                   onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            <input placeholder="Пароль" type="password" value={form.password}
+                   onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+            {error && <div className="error">{error}</div>}
+            <button className="primary" disabled={loading}>
+              {loading ? 'Подождите...' : mode === 'login' ? 'Войти' : 'Зарегистрироваться'}
+            </button>
+            <button type="button" className="link"
+                    onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
+              {mode === 'login' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function Shop({ cart, onCartChange }) {
+      const [games, setGames] = useState([]);
+      const [genres, setGenres] = useState([]);
+      const [search, setSearch] = useState('');
+      const [genre, setGenre] = useState('');
+
+      useEffect(() => {
+        api('/games').then((all) => setGenres([...new Set(all.map((g) => g.genre))])).catch(() => {});
+      }, []);
+
+      useEffect(() => {
+        const q = new URLSearchParams();
+        if (search) q.set('search', search);
+        if (genre) q.set('genre', genre);
+        api('/games?' + q.toString()).then(setGames).catch(() => setGames([]));
+      }, [search, genre]);
+
+      const inCart = (id) => cart.some((item) => item.id === id);
+
+      const add = async (game) => {
+        try {
+          await api('/cart', { method: 'POST', body: { gameId: game.id } });
+          onCartChange(`«${game.title}» добавлена в корзину`);
+        } catch (e) {
+          onCartChange(e.message);
+        }
+      };
+
+      return (
+        <div>
+          <div className="toolbar">
+            <input placeholder="Поиск игр..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select value={genre} onChange={(e) => setGenre(e.target.value)}>
+              <option value="">Все жанры</option>
+              {genres.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </div>
+          <div className="grid">
+            {games.map((g) => (
+              <div className="card" key={g.id}>
+                <div className="cover">{g.image}</div>
+                <div className="card-body">
+                  <div className="card-title">{g.title}</div>
+                  <span className="genre">{g.genre}</span>
+                  <p className="desc">{g.description}</p>
+                  <div className="card-foot">
+                    <span className="price">{money(g.price)}</span>
+                    {inCart(g.id)
+                      ? <button className="ghost" disabled>В корзине ✓</button>
+                      : <button onClick={() => add(g)}>В корзину</button>}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {!games.length && <p className="empty">Ничего не найдено</p>}
+          </div>
+        </div>
+      );
+    }
+
+    function Cart({ cart, onCartChange, onOrder, notify }) {
+      const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
+
+      const remove = async (id) => {
+        await api('/cart/' + id, { method: 'DELETE' }).catch(() => {});
+        onCartChange();
+      };
+
+      const checkout = async () => {
+        try {
+          const order = await api('/orders', { method: 'POST' });
+          notify(`Заказ №${order.id} оформлен на ${money(order.total)}`);
+          onOrder();
+        } catch (e) {
+          notify(e.message);
+        }
+      };
+
+      if (!cart.length) return <p className="empty">Корзина пуста. Загляните в магазин 🕹️</p>;
+
+      return (
+        <div className="panel">
+          {cart.map((item) => (
+            <div className="row" key={item.id}>
+              <span className="row-img">{item.image}</span>
+              <div className="row-main">
+                <b>{item.title}</b>
+                <span className="genre">{item.genre}</span>
+              </div>
+              <span className="price">{money(item.price)}</span>
+              <button className="ghost" onClick={() => remove(item.id)}>Убрать</button>
+            </div>
+          ))}
+          <div className="total"><span>Итого</span><b className="price">{money(total)}</b></div>
+          <button className="primary wide" onClick={checkout}>Оформить заказ</button>
+        </div>
+      );
+    }
+
+    function Profile({ user, setUser, notify }) {
+      const [form, setForm] = useState({ name: '', password: '' });
+      const [orders, setOrders] = useState([]);
+
+      useEffect(() => {
+        api('/orders').then(setOrders).catch(() => {});
+      }, []);
+
+      if (!user) return null;
+
+      const save = async (e) => {
+        e.preventDefault();
+        try {
+          const updated = await api('/profile', {
+            method: 'PUT',
+            body: { name: form.name || undefined, password: form.password || undefined },
+          });
+          setUser(updated);
+          setForm({ name: '', password: '' });
+          notify('Профиль обновлён');
+        } catch (err) {
+          notify(err.message);
+        }
+      };
+
+      return (
+        <div className="profile">
+          <div className="panel">
+            <h2>{user.name}</h2>
+            <p className="muted">{user.email}</p>
+            <p className="muted">С нами с {new Date(user.created_at).toLocaleDateString('ru-RU')}</p>
+            <form className="stack" onSubmit={save}>
+              <input placeholder="Новое имя" value={form.name}
+                     onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <input placeholder="Новый пароль (мин. 6 символов)" type="password" value={form.password}
+                     onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <button className="primary">Сохранить изменения</button>
+            </form>
+          </div>
+          <div className="panel">
+            <h2>Мои заказы</h2>
+            {!orders.length && <p className="muted">Заказов пока нет</p>}
+            {orders.map((o) => (
+              <div className="order" key={o.id}>
+                <div className="order-head">
+                  <b>Заказ №{o.id}</b>
+                  <span className="muted">{new Date(o.created_at).toLocaleString('ru-RU')}</span>
+                  <b className="price">{money(o.total)}</b>
+                </div>
+                <ul>
+                  {o.items.map((item, i) => <li key={i}>{item.title} — {money(item.price)}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [token, setToken] = useState(localStorage.getItem('token'));
+      const [user, setUser] = useState(null);
+      const [view, setView] = useState('shop');
+      const [cart, setCart] = useState([]);
+      const [toast, setToast] = useState('');
+
+      const notify = (msg) => {
+        if (!msg) return;
+        setToast(msg);
+        setTimeout(() => setToast(''), 2500);
+      };
+
+      const loadCart = () => api('/cart').then(setCart).catch(() => {});
+
+      useEffect(() => {
+        if (!token) {
+          localStorage.removeItem('token');
+          setUser(null);
+          setCart([]);
+          return;
+        }
+        localStorage.setItem('token', token);
+        api('/profile')
+          .then((u) => { setUser(u); loadCart(); })
+          .catch(() => setToken(null));
+      }, [token]);
+
+      if (!token) return <Auth onAuth={setToken} />;
+
+      return (
+        <div>
+          <header className="topbar">
+            <div className="logo">🎮 GameStore</div>
+            <nav>
+              <button className={view === 'shop' ? 'active' : ''} onClick={() => setView('shop')}>Магазин</button>
+              <button className={view === 'cart' ? 'active' : ''} onClick={() => setView('cart')}>
+                Корзина{cart.length > 0 && <span className="badge">{cart.length}</span>}
+              </button>
+              <button className={view === 'profile' ? 'active' : ''} onClick={() => setView('profile')}>Личный кабинет</button>
+            </nav>
+            <button className="ghost" onClick={() => setToken(null)}>Выйти</button>
+          </header>
+          <main>
+            {view === 'shop' && (
+              <Shop cart={cart} onCartChange={(msg) => { loadCart(); notify(msg); }} />
+            )}
+            {view === 'cart' && (
+              <Cart cart={cart} onCartChange={loadCart} notify={notify}
+                    onOrder={() => { loadCart(); setView('profile'); }} />
+            )}
+            {view === 'profile' && <Profile user={user} setUser={setUser} notify={notify} />}
+          </main>
+          {toast && <div className="toast">{toast}</div>}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
